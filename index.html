@@ -1,0 +1,1060 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+    <title>Bee-Recipes - Banco de Recetas</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,300;400;500;600;700&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js" integrity="sha512-GsLlZN/3F2ErC5ifS5QtgpiJtWd43JWSuIgh7mbzZ8zBps+dvLusV+eNQATqgA/HdeKFVgA5v3S/cIrLF7QnIg==" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Inter', sans-serif;
+        }
+
+        body {
+            background: linear-gradient(145deg, #f0f9f0 0%, #e2f0e2 100%);
+            color: #1e2f1e;
+            padding: 2rem 1.5rem;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .app-container {
+            max-width: 1400px;
+            margin: 0 auto;
+            flex: 1;
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 2rem;
+        }
+        .header h1 {
+            font-size: 2.5rem;
+            font-weight: 700;
+            background: linear-gradient(135deg, #2c5e2c, #4c8b4c);
+            background-clip: text;
+            -webkit-background-clip: text;
+            color: transparent;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.75rem;
+        }
+        .header h1 i {
+            color: #2c6e2c;
+            font-size: 2.2rem;
+        }
+        .sub {
+            color: #3b5c3b;
+            font-weight: 500;
+            margin-top: 0.5rem;
+            font-size: 1rem;
+            border-top: 1px solid #bdd4bd;
+            display: inline-block;
+            padding-top: 0.5rem;
+        }
+
+        .dashboard {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 2rem;
+            margin-bottom: 3rem;
+        }
+
+        .form-panel {
+            flex: 1.1;
+            min-width: 320px;
+            background: rgba(255, 255, 255, 0.94);
+            backdrop-filter: blur(4px);
+            border-radius: 2rem;
+            padding: 1.6rem 1.8rem;
+            box-shadow: 0 12px 28px rgba(0, 20, 0, 0.1);
+            border: 1px solid rgba(100, 140, 100, 0.3);
+            height: fit-content;
+        }
+
+        .form-panel h2 {
+            font-size: 1.6rem;
+            font-weight: 600;
+            color: #235b23;
+            display: flex;
+            align-items: center;
+            gap: 0.6rem;
+            margin-bottom: 1.25rem;
+            border-left: 5px solid #4cae4c;
+            padding-left: 1rem;
+        }
+
+        .form-group {
+            margin-bottom: 1.2rem;
+        }
+
+        label {
+            font-weight: 600;
+            display: block;
+            margin-bottom: 0.4rem;
+            color: #2c4b2c;
+            font-size: 0.8rem;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        input, textarea, select {
+            width: 100%;
+            padding: 0.8rem 1rem;
+            border: 2px solid #e2e8e2;
+            border-radius: 1.2rem;
+            font-size: 0.95rem;
+            transition: all 0.2s;
+            background: white;
+        }
+
+        .macros-row {
+            display: flex;
+            gap: 1rem;
+            flex-wrap: wrap;
+        }
+        .macros-row .form-group {
+            flex: 1;
+            min-width: 85px;
+        }
+
+        input:focus, textarea:focus, select:focus {
+            outline: none;
+            border-color: #4cae4c;
+            box-shadow: 0 0 0 3px rgba(76, 174, 76, 0.2);
+        }
+
+        textarea {
+            min-height: 80px;
+            resize: vertical;
+        }
+
+        .form-buttons {
+            display: flex;
+            gap: 1rem;
+            margin-top: 1.5rem;
+            flex-wrap: wrap;
+        }
+
+        button {
+            background: #2c6e2c;
+            border: none;
+            padding: 0.7rem 1.4rem;
+            border-radius: 2rem;
+            font-weight: 600;
+            color: white;
+            cursor: pointer;
+            transition: all 0.2s;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+            font-size: 0.9rem;
+        }
+
+        button:hover {
+            background: #1e551e;
+            transform: translateY(-2px);
+            box-shadow: 0 5px 12px rgba(0,0,0,0.1);
+        }
+
+        .btn-cancel {
+            background: #9ca89c;
+        }
+        .btn-cancel:hover {
+            background: #7a8a7a;
+        }
+
+        .recipes-panel {
+            flex: 2.5;
+            min-width: 320px;
+        }
+
+        .recipes-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: baseline;
+            flex-wrap: wrap;
+            margin-bottom: 1.2rem;
+        }
+        .recipes-header h2 {
+            font-size: 1.7rem;
+            font-weight: 600;
+            color: #235b23;
+        }
+        .badge-count {
+            background: #e9f5e9;
+            padding: 0.3rem 1rem;
+            border-radius: 40px;
+            font-weight: 500;
+            font-size: 0.9rem;
+        }
+
+        .search-bar {
+            background: white;
+            border-radius: 3rem;
+            padding: 0.3rem 0.3rem 0.3rem 1.2rem;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            margin-bottom: 1.2rem;
+            box-shadow: 0 4px 8px rgba(0,0,0,0.05);
+            border: 1px solid #cde0cd;
+        }
+        .search-bar i {
+            color: #5e8f5e;
+            font-size: 1rem;
+        }
+        .search-bar input {
+            flex: 1;
+            border: none;
+            padding: 0.7rem 0;
+            background: transparent;
+            outline: none;
+            font-size: 0.95rem;
+        }
+        .search-bar button {
+            background: #4cae4c;
+            padding: 0.5rem 1.2rem;
+            border-radius: 2rem;
+            font-size: 0.8rem;
+            margin: 0;
+        }
+        .clear-search {
+            background: none;
+            color: #8aa88a;
+            padding: 0.3rem;
+            font-size: 1rem;
+        }
+        .clear-search:hover {
+            background: #e8f0e8;
+            transform: none;
+        }
+
+        .selection-toolbar {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.8rem;
+            margin-bottom: 1.2rem;
+            align-items: center;
+            background: rgba(255,255,240,0.7);
+            padding: 0.6rem 1rem;
+            border-radius: 3rem;
+        }
+        .selection-toolbar button {
+            background: #4a6e4a;
+            padding: 0.4rem 1rem;
+            font-size: 0.8rem;
+        }
+        .selection-info {
+            font-size: 0.8rem;
+            font-weight: 500;
+            margin-left: auto;
+        }
+
+        .recipes-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(360px, 1fr));
+            gap: 1.6rem;
+        }
+
+        .recipe-card {
+            background: white;
+            border-radius: 1.5rem;
+            overflow: hidden;
+            box-shadow: 0 10px 20px rgba(0, 30, 0, 0.08);
+            transition: all 0.25s ease;
+            display: flex;
+            flex-direction: column;
+            border: 1px solid #ddecdd;
+            position: relative;
+        }
+        .recipe-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 20px 30px rgba(70, 100, 70, 0.15);
+        }
+
+        .card-checkbox {
+            position: absolute;
+            top: 1rem;
+            right: 1rem;
+            z-index: 2;
+        }
+        .card-checkbox input {
+            width: 20px;
+            height: 20px;
+            cursor: pointer;
+        }
+
+        .card-content {
+            padding: 1.3rem 1.4rem 0.8rem 1.4rem;
+        }
+        .recipe-title {
+            font-size: 1.35rem;
+            font-weight: 700;
+            color: #1f4a1f;
+            margin-bottom: 0.5rem;
+            padding-right: 2rem;
+        }
+        .category-badge {
+            display: inline-block;
+            background: #d9ead9;
+            padding: 0.2rem 0.8rem;
+            border-radius: 30px;
+            font-size: 0.7rem;
+            font-weight: 600;
+            color: #1f4a1f;
+            margin-right: 0.6rem;
+            margin-bottom: 0.4rem;
+        }
+        .pathology-badge {
+            display: inline-block;
+            background: #eef3ee;
+            padding: 0.2rem 0.8rem;
+            border-radius: 30px;
+            font-size: 0.7rem;
+            font-weight: 600;
+            color: #2a632a;
+        }
+        .macros-info {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.6rem;
+            margin: 0.5rem 0;
+            font-size: 0.7rem;
+            font-weight: 500;
+            color: #476b47;
+        }
+        .macros-info span {
+            background: #f4faf4;
+            padding: 0.2rem 0.6rem;
+            border-radius: 20px;
+        }
+        .calories-info {
+            background: #fff3df;
+            font-weight: 700;
+            color: #b95f0e;
+        }
+        .rating-area {
+            display: flex;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 0.6rem;
+            margin: 0.5rem 0 0.5rem;
+        }
+        .stars-display {
+            display: flex;
+            gap: 0.2rem;
+            font-size: 0.85rem;
+            color: #ffbb33;
+        }
+        .rating-number {
+            font-weight: 600;
+            background: #f4faf4;
+            padding: 0.2rem 0.6rem;
+            border-radius: 30px;
+            font-size: 0.7rem;
+        }
+        .ingredients-preview {
+            font-size: 0.75rem;
+            color: #4a5c4a;
+            background: #f8fff8;
+            padding: 0.4rem 0;
+            border-radius: 12px;
+            margin: 0.4rem 0;
+            display: -webkit-box;
+            -webkit-line-clamp: 2;
+            -webkit-box-orient: vertical;
+            overflow: hidden;
+        }
+        .creator-footer {
+            margin-top: 0.5rem;
+            font-size: 0.7rem;
+            font-weight: 500;
+            color: #6d8f6d;
+            border-top: 1px dashed #cfdecF;
+            padding-top: 0.6rem;
+            display: flex;
+            align-items: center;
+            gap: 0.4rem;
+        }
+        .card-actions {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.5rem;
+            padding: 0.8rem 1.4rem 1.2rem 1.4rem;
+            background: #fefefe;
+            border-top: 1px solid #eef3ee;
+        }
+        .btn-sm {
+            padding: 0.4rem 0.8rem;
+            font-size: 0.75rem;
+            background: #eef3ee;
+            color: #2c5e2c;
+            border-radius: 2rem;
+        }
+        .rating-action {
+            display: flex;
+            align-items: center;
+            gap: 0.3rem;
+            background: #fafbfa;
+            border-radius: 2rem;
+            padding: 0.2rem 0.6rem;
+        }
+        .rating-star {
+            font-size: 1rem;
+            cursor: pointer;
+            color: #cbdccb;
+            transition: 0.1s;
+        }
+        .rating-star:hover {
+            color: #f5b342;
+        }
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0; left: 0;
+            width: 100%; height: 100%;
+            background: rgba(20, 40, 20, 0.7);
+            backdrop-filter: blur(5px);
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+        }
+        .modal-content {
+            background: white;
+            max-width: 620px;
+            width: 90%;
+            border-radius: 2rem;
+            padding: 1.8rem;
+            max-height: 85vh;
+            overflow-y: auto;
+        }
+        .modal-content h3 {
+            font-size: 1.6rem;
+            color: #235b23;
+            margin-bottom: 1rem;
+        }
+        .close-modal {
+            float: right;
+            background: none;
+            color: #666;
+            font-size: 1.5rem;
+            padding: 0;
+            cursor: pointer;
+        }
+        hr {
+            margin: 1rem 0;
+        }
+        @media (max-width: 780px) {
+            body { padding: 1rem; }
+            .dashboard { flex-direction: column; }
+            .search-bar { flex-wrap: wrap; }
+        }
+        .empty-recipes {
+            text-align: center;
+            padding: 3rem;
+            background: #ffffffc9;
+            border-radius: 2rem;
+        }
+        .loading {
+            text-align: center;
+            padding: 2rem;
+            color: #2c6e2c;
+        }
+
+        /* Estilos para el footer */
+        .main-footer {
+            margin-top: 3rem;
+            background: rgba(30, 50, 30, 0.85);
+            backdrop-filter: blur(8px);
+            border-radius: 2rem;
+            padding: 1.5rem 2rem;
+            color: #f0f7f0;
+            text-align: center;
+            border: 1px solid rgba(100, 140, 100, 0.5);
+            box-shadow: 0 8px 20px rgba(0,0,0,0.1);
+        }
+        .footer-content {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 2rem;
+            align-items: center;
+            max-width: 900px;
+            margin: 0 auto;
+        }
+        .footer-link {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.6rem;
+            background: rgba(255,255,240,0.12);
+            padding: 0.6rem 1.3rem;
+            border-radius: 3rem;
+            transition: all 0.25s;
+            text-decoration: none;
+            color: #f0f7f0;
+            font-weight: 500;
+            backdrop-filter: blur(4px);
+            border: 1px solid rgba(200,220,180,0.3);
+        }
+        .footer-link i {
+            font-size: 1.3rem;
+            transition: transform 0.2s;
+        }
+        .footer-link:hover {
+            background: rgba(80, 120, 80, 0.7);
+            transform: translateY(-3px);
+            box-shadow: 0 8px 18px rgba(0,0,0,0.2);
+            color: white;
+        }
+        .footer-link:hover i {
+            transform: scale(1.05);
+        }
+        .footer-text {
+            font-size: 0.85rem;
+            opacity: 0.9;
+            letter-spacing: 0.5px;
+        }
+        .footer-separator {
+            width: 1px;
+            height: 30px;
+            background: rgba(200,220,180,0.4);
+        }
+        @media (max-width: 650px) {
+            .footer-content { flex-direction: column; gap: 0.8rem; }
+            .footer-separator { width: 80%; height: 1px; }
+        }
+
+        /* Estilos para impresión/PDF profesional */
+        .print-professional {
+            font-family: 'Inter', 'Segoe UI', sans-serif;
+            max-width: 1100px;
+            margin: 0 auto;
+            padding: 2rem;
+            background: white;
+        }
+        .print-header {
+            text-align: center;
+            margin-bottom: 2rem;
+            border-bottom: 2px solid #2c6e2c;
+            padding-bottom: 1rem;
+        }
+        .print-header h1 {
+            color: #2c6e2c;
+            font-size: 1.8rem;
+        }
+        .print-header p {
+            color: #5a7e5a;
+        }
+        .print-recipe {
+            page-break-inside: avoid;
+            break-inside: avoid;
+            margin-bottom: 2rem;
+            padding-bottom: 1rem;
+            border-bottom: 1px solid #d0e0d0;
+        }
+        .print-recipe h2 {
+            color: #1f4a1f;
+            margin-bottom: 0.5rem;
+        }
+        .print-meta {
+            display: flex;
+            gap: 1rem;
+            flex-wrap: wrap;
+            margin-bottom: 1rem;
+            font-size: 0.8rem;
+            background: #f4faf4;
+            padding: 0.5rem;
+            border-radius: 0.5rem;
+        }
+        .print-nutrition {
+            background: #fff8f0;
+            padding: 0.5rem;
+            border-radius: 0.5rem;
+            margin: 0.5rem 0;
+        }
+        .print-footer {
+            text-align: center;
+            margin-top: 2rem;
+            font-size: 0.7rem;
+            color: #6d8f6d;
+            border-top: 1px solid #d0e0d0;
+            padding-top: 1rem;
+        }
+        @media print {
+            body * {
+                visibility: hidden;
+            }
+            .print-professional, .print-professional * {
+                visibility: visible;
+            }
+            .print-professional {
+                position: absolute;
+                top: 0;
+                left: 0;
+                width: 100%;
+                margin: 0;
+                padding: 1rem;
+            }
+            .no-print {
+                display: none;
+            }
+        }
+    </style>
+</head>
+<body>
+<div class="app-container">
+    <div class="header">
+        <h1><i class="fas fa-utensils"></i> Bee-Recipes <i class="fas fa-cloud-upload-alt"></i></h1>
+        <div class="sub">Banco de recetas profesional • Crea, Valora y Crece.</div>
+    </div>
+
+    <div class="dashboard">
+        <!-- Formulario -->
+        <div class="form-panel">
+            <h2><i class="fas fa-pen-ruler"></i> <span id="form-title">Crear receta</span></h2>
+            <form id="recipe-form">
+                <div class="form-group">
+                    <label><i class="fas fa-heading"></i> Título *</label>
+                    <input type="text" id="title" placeholder="Ej: Bowl de quinoa y vegetales" required>
+                </div>
+                <div class="form-group">
+                    <label><i class="fas fa-list-ul"></i> Ingredientes *</label>
+                    <textarea id="ingredients" placeholder="Lista detallada de ingredientes" required></textarea>
+                </div>
+                <div class="form-group">
+                    <label><i class="fas fa-book-open"></i> Preparación *</label>
+                    <textarea id="instructions" placeholder="Instrucciones paso a paso" required></textarea>
+                </div>
+                <div class="form-group">
+                    <label><i class="fas fa-user-md"></i> Creador (nutricionista) *</label>
+                    <input type="text" id="creator" placeholder="Nombre del profesional" required>
+                </div>
+                <div class="form-group">
+                    <label><i class="fas fa-utensils"></i> Categoría *</label>
+                    <select id="mealCategory" required>
+                        <option value="Desayuno">Desayuno</option>
+                        <option value="Almuerzo">Almuerzo</option>
+                        <option value="Cena">Cena</option>
+                        <option value="Merienda">Merienda</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label><i class="fas fa-fire"></i> Calorías totales (kcal) *</label>
+                    <input type="number" id="calories" step="1" value="0" required>
+                </div>
+                <div class="macros-row">
+                    <div class="form-group"><label>Proteínas (g)</label><input type="number" id="protein" step="0.1" value="0"></div>
+                    <div class="form-group"><label>Carbohidratos (g)</label><input type="number" id="carbs" step="0.1" value="0"></div>
+                    <div class="form-group"><label>Grasas (g)</label><input type="number" id="fats" step="0.1" value="0"></div>
+                </div>
+                <div class="form-group">
+                    <label>Patología asociada</label>
+                    <select id="pathology">
+                        <option>General</option><option>Diabetes</option><option>Hipertensión arterial</option><option>Dislipidemia</option>
+                        <option>Obesidad</option><option>Enfermedad renal</option><option>Salud digestiva</option><option>Cardiopatía</option>
+                        <option>Nutrición pediátrica</option><option>Oncológica</option><option>Deportiva</option>
+                    </select>
+                </div>
+                <div class="form-buttons">
+                    <button type="submit" id="save-btn"><i class="fas fa-save"></i> Guardar receta</button>
+                    <button type="button" id="cancel-edit-btn" class="btn-cancel"><i class="fas fa-times"></i> Cancelar</button>
+                </div>
+            </form>
+        </div>
+
+        <!-- Listado con selección múltiple -->
+        <div class="recipes-panel">
+            <div class="recipes-header">
+                <h2><i class="fas fa-database"></i> Recetario clínico</h2>
+                <div class="badge-count" id="recipe-count">0 recetas</div>
+            </div>
+            <div class="search-bar">
+                <i class="fas fa-search"></i>
+                <input type="text" id="searchInput" placeholder="Buscar por nombre, categoría, patología, calorías (>300)...">
+                <button id="searchBtn" class="btn-sm"><i class="fas fa-filter"></i> Filtrar</button>
+                <button id="clearSearchBtn" class="clear-search"><i class="fas fa-times-circle"></i></button>
+            </div>
+            
+            <!-- Barra de selección -->
+            <div class="selection-toolbar">
+                <button id="selectAllBtn"><i class="fas fa-check-double"></i> Seleccionar todo</button>
+                <button id="clearSelectionBtn"><i class="fas fa-times"></i> Limpiar</button>
+                <button id="downloadSelectedBtn"><i class="fas fa-download"></i> Descargar PDF</button>
+                <button id="printSelectedBtn"><i class="fas fa-print"></i> Imprimir</button>
+                <span class="selection-info" id="selectionInfo">0 recetas seleccionadas</span>
+            </div>
+
+            <div id="recipes-container" class="recipes-grid">
+                <div class="loading"><i class="fas fa-spinner fa-pulse"></i> Cargando recetas...</div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal detalles -->
+<div id="detail-modal" class="modal">
+    <div class="modal-content">
+        <button class="close-modal" id="closeModalBtn"><i class="fas fa-xmark"></i></button>
+        <div id="modal-body"></div>
+    </div>
+</div>
+
+<!-- FOOTER con enlaces destacados -->
+<footer class="main-footer">
+    <div class="footer-content">
+        <a href="https://beegreencalc.vercel.app/" target="_blank" rel="noopener noreferrer" class="footer-link">
+            <i class="fas fa-calculator"></i>
+            <span>Herramienta para cálculos nutricionales</span>
+        </a>
+        <div class="footer-separator"></div>
+        <a href="https://www.instagram.com/bee_greensc/" target="_blank" rel="noopener noreferrer" class="footer-link">
+            <i class="fab fa-instagram"></i>
+            <span>Síguenos en Instagram</span>
+        </a>
+        <div class="footer-text">
+            <i class="fas fa-leaf"></i> Bee-Recipes– Compartiendo salud
+        </div>
+    </div>
+</footer>
+
+<script>
+    // ================= CONFIGURACIÓN DE SUPABASE =================
+    const SUPABASE_URL = "https://hmwciiusagrigxsuyjfw.supabase.co";
+    const SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imhtd2NpaXVzYWdyaWd4c3V5amZ3Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3Nzc4NTEwODUsImV4cCI6MjA5MzQyNzA4NX0.L6ZJ9Ro2NkfHmj5xQbb7Vmn214ShuSVvAo2jNTn-WBI";
+    const { createClient } = supabase;
+    const _supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+    let recipes = [];
+    let currentFilter = "";
+    let currentEditId = null;
+    let selectedRecipeIds = new Set();
+
+    // ========== Funciones de Base de Datos ==========
+    async function testConnection() {
+        try {
+            const { error } = await _supabase.from('recipes').select('id', { count: 'exact', head: true });
+            if (error) throw error;
+            console.log("✅ Conexión exitosa.");
+            return true;
+        } catch (err) {
+            console.error(err);
+            document.getElementById("recipes-container").innerHTML = `<div class="empty-recipes">Error de conexión: ${err.message}</div>`;
+            return false;
+        }
+    }
+
+    async function loadRecipes() {
+        const container = document.getElementById("recipes-container");
+        container.innerHTML = `<div class="loading"><i class="fas fa-spinner fa-pulse"></i> Cargando recetas...</div>`;
+        try {
+            let { data, error } = await _supabase.from('recipes').select('*').order('created_at', { ascending: false });
+            if (error && error.message.includes("column") && error.message.includes("does not exist")) {
+                const result = await _supabase.from('recipes').select('*').order('id', { ascending: false });
+                data = result.data;
+                error = result.error;
+            }
+            if (error) throw error;
+            recipes = data || [];
+            console.log(`Recetas cargadas: ${recipes.length}`);
+            applySearchAndRender();
+        } catch (err) {
+            console.error(err);
+            container.innerHTML = `<div class="empty-recipes">Error cargando datos: ${err.message}</div>`;
+        }
+    }
+
+    async function addRecipe(recipeData) {
+        try {
+            const { error } = await _supabase.from('recipes').insert([{
+                title: recipeData.title, ingredients: recipeData.ingredients, instructions: recipeData.instructions,
+                creator: recipeData.creator, meal_category: recipeData.mealCategory, calories: recipeData.calories,
+                protein: recipeData.protein, carbs: recipeData.carbs, fats: recipeData.fats, pathology: recipeData.pathology,
+                rating_sum: 0, rating_count: 0
+            }]);
+            if (error) throw error;
+            await loadRecipes();
+            return true;
+        } catch (err) { alert("Error al guardar: " + err.message); return false; }
+    }
+
+    async function updateRecipe(recipeId, updatedData) {
+        try {
+            const { error } = await _supabase.from('recipes').update({
+                title: updatedData.title, ingredients: updatedData.ingredients, instructions: updatedData.instructions,
+                creator: updatedData.creator, meal_category: updatedData.mealCategory, calories: updatedData.calories,
+                protein: updatedData.protein, carbs: updatedData.carbs, fats: updatedData.fats, pathology: updatedData.pathology
+            }).eq('id', recipeId);
+            if (error) throw error;
+            await loadRecipes();
+            return true;
+        } catch (err) { alert("Error al actualizar: " + err.message); return false; }
+    }
+
+    async function rateRecipe(recipeId, ratingValue) {
+        const recipe = recipes.find(r => r.id === recipeId);
+        if (!recipe) return;
+        const newSum = (recipe.rating_sum || 0) + ratingValue;
+        const newCount = (recipe.rating_count || 0) + 1;
+        try {
+            await _supabase.from('recipes').update({ rating_sum: newSum, rating_count: newCount }).eq('id', recipeId);
+            recipe.rating_sum = newSum; recipe.rating_count = newCount;
+            applySearchAndRender();
+        } catch (err) { alert("Error al calificar: " + err.message); }
+    }
+
+    // ========== Funciones de UI y selección ==========
+    function updateSelectionInfo() {
+        const count = selectedRecipeIds.size;
+        document.getElementById('selectionInfo').innerText = `${count} receta${count !== 1 ? 's' : ''} seleccionada${count !== 1 ? 's' : ''}`;
+    }
+
+    function clearSelection() {
+        selectedRecipeIds.clear();
+        updateSelectionInfo();
+        applySearchAndRender();
+    }
+
+    function selectAllVisible() {
+        const filtered = filterRecipes();
+        filtered.forEach(r => selectedRecipeIds.add(r.id));
+        updateSelectionInfo();
+        applySearchAndRender();
+    }
+
+    function toggleSelect(recipeId, isChecked) {
+        if (isChecked) selectedRecipeIds.add(recipeId);
+        else selectedRecipeIds.delete(recipeId);
+        updateSelectionInfo();
+    }
+
+    function generateProfessionalHTML(selectedRecipes) {
+        const now = new Date().toLocaleString();
+        let html = `<!DOCTYPE html>
+        <html>
+        <head><meta charset="UTF-8"><title>Bee-Recipes</title>
+        <style>
+            body { font-family: 'Inter', 'Segoe UI', sans-serif; margin: 2rem; line-height: 1.4; }
+            .print-professional { max-width: 1100px; margin: 0 auto; }
+            .print-header { text-align: center; border-bottom: 2px solid #2c6e2c; margin-bottom: 2rem; }
+            .print-header h1 { color: #2c6e2c; }
+            .print-recipe { page-break-inside: avoid; margin-bottom: 2rem; border-bottom: 1px solid #ccc; padding-bottom: 1rem; }
+            .print-recipe h2 { color: #1f4a1f; }
+            .print-meta { background: #f4faf4; padding: 0.5rem; border-radius: 8px; display: flex; gap: 1rem; flex-wrap: wrap; font-size: 0.85rem; margin-bottom: 0.8rem; }
+            .print-nutrition { background: #fff8f0; padding: 0.5rem; border-radius: 8px; margin: 0.5rem 0; }
+            .print-footer { text-align: center; margin-top: 2rem; font-size: 0.7rem; color: #6d8f6d; border-top: 1px solid #ddd; padding-top: 1rem; }
+            hr { margin: 1rem 0; }
+        </style>
+        </head>
+        <body>
+        <div class="print-professional">
+            <div class="print-header">
+                <h1>📗 Bee-Recipes - Banco de Recetas Clínicas</h1>
+                <p>Documento generado el ${now} | Selección profesional de recetas</p>
+            </div>`;
+        selectedRecipes.forEach(r => {
+            const avg = (r.rating_count && r.rating_sum) ? (r.rating_sum / r.rating_count).toFixed(1) : '0';
+            html += `
+            <div class="print-recipe">
+                <h2>${escapeHtml(r.title)}</h2>
+                <div class="print-meta">
+                    <span><strong>Categoría:</strong> ${escapeHtml(r.meal_category)}</span>
+                    <span><strong>Patología:</strong> ${escapeHtml(r.pathology)}</span>
+                    <span><strong>Creador:</strong> ${escapeHtml(r.creator)}</span>
+                    <span><strong>⭐ Calificación:</strong> ${avg}/5 (${r.rating_count || 0} votos)</span>
+                </div>
+                <div class="print-nutrition">
+                    <strong>🔥 Aporte nutricional (por porción):</strong> ${r.calories} kcal | 
+                    Proteínas ${r.protein}g | Carbohidratos ${r.carbs}g | Grasas ${r.fats}g
+                </div>
+                <div><strong>🥕 Ingredientes:</strong><br>${escapeHtml(r.ingredients).replace(/\n/g, '<br>')}</div>
+                <div style="margin-top:0.5rem"><strong>📖 Preparación:</strong><br>${escapeHtml(r.instructions).replace(/\n/g, '<br>')}</div>
+                <hr>
+            </div>`;
+        });
+        html += `<div class="print-footer">Bee-Recipes - Base de datos profesional para nutricionistas</div></div></body></html>`;
+        return html;
+    }
+
+    async function downloadSelectedAsPDF() {
+        const selectedIds = Array.from(selectedRecipeIds);
+        if (selectedIds.length === 0) { alert("No hay recetas seleccionadas."); return; }
+        const selectedRecipes = recipes.filter(r => selectedIds.includes(r.id));
+        const htmlContent = generateProfessionalHTML(selectedRecipes);
+        const element = document.createElement('div');
+        element.innerHTML = htmlContent;
+        document.body.appendChild(element);
+        const opt = { margin: 0.5, filename: `nutrirecetas_${new Date().toISOString().slice(0,19)}.pdf`, image: { type: 'jpeg', quality: 0.98 }, html2canvas: { scale: 2 }, jsPDF: { unit: 'in', format: 'a4', orientation: 'portrait' } };
+        try {
+            await html2pdf().set(opt).from(element).save();
+        } catch (err) { console.error(err); alert("Error al generar PDF"); }
+        document.body.removeChild(element);
+    }
+
+    function printSelected() {
+        const selectedIds = Array.from(selectedRecipeIds);
+        if (selectedIds.length === 0) { alert("No hay recetas seleccionadas."); return; }
+        const selectedRecipes = recipes.filter(r => selectedIds.includes(r.id));
+        const htmlContent = generateProfessionalHTML(selectedRecipes);
+        const printWindow = window.open('', '_blank', 'width=900,height=700');
+        printWindow.document.write(htmlContent);
+        printWindow.document.close();
+        printWindow.print();
+    }
+
+    // ========== Filtros y renderizado ==========
+    function getAverageRating(recipe) { let c = recipe.rating_count||0, s = recipe.rating_sum||0; return c===0?0:s/c; }
+    function getStarsHtml(avg) {
+        let full = Math.floor(avg), half = (avg-full)>=0.5, stars='';
+        for(let i=0;i<full;i++) stars+='<i class="fas fa-star"></i>';
+        if(half) stars+='<i class="fas fa-star-half-alt"></i>';
+        for(let i=0;i<5-full-(half?1:0);i++) stars+='<i class="far fa-star"></i>';
+        return stars;
+    }
+    function matchesSearch(recipe, term) {
+        if(!term.trim()) return true;
+        const t = term.toLowerCase();
+        const numMatch = t.match(/(calorias?|kcal|proteinas?|proteina?|carbs?|carbohidratos?|grasas?|fats?)\s*([<>]=?)\s*(\d+)/i);
+        if(numMatch){
+            let field=numMatch[1].toLowerCase(), op=numMatch[2], val=parseFloat(numMatch[3]), rv=null;
+            if(field.includes('calor')) rv=recipe.calories;
+            else if(field.includes('prote')) rv=recipe.protein;
+            else if(field.includes('carb')) rv=recipe.carbs;
+            else if(field.includes('gras')) rv=recipe.fats;
+            if(rv!==null){
+                if(op==='>') return rv>val; if(op==='<') return rv<val;
+                if(op==='>=') return rv>=val; if(op==='<=') return rv<=val;
+            }
+        }
+        const searchable = `${recipe.title} ${recipe.ingredients} ${recipe.creator} ${recipe.pathology} ${recipe.meal_category} ${recipe.calories} ${recipe.protein} ${recipe.carbs} ${recipe.fats}`.toLowerCase();
+        return searchable.includes(t);
+    }
+    function filterRecipes() { let term=document.getElementById('searchInput').value; currentFilter=term; return recipes.filter(r=>matchesSearch(r,term)); }
+    
+    function applySearchAndRender() {
+        const filtered = filterRecipes();
+        const container = document.getElementById("recipes-container");
+        const countSpan = document.getElementById("recipe-count");
+        if(filtered.length===0){
+            container.innerHTML = `<div class="empty-recipes">No hay recetas que coincidan con "${escapeHtml(currentFilter)}".</div>`;
+            countSpan.innerText = "0 recetas";
+            return;
+        }
+        countSpan.innerText = `${filtered.length} receta${filtered.length!==1?'s':''}`;
+        let html = '';
+        filtered.forEach(recipe => {
+            const avg = getAverageRating(recipe);
+            const starDisplay = getStarsHtml(avg);
+            const previewIng = recipe.ingredients.length>75?recipe.ingredients.substring(0,75)+"…":recipe.ingredients;
+            const isChecked = selectedRecipeIds.has(recipe.id);
+            html += `
+                <div class="recipe-card" data-id="${recipe.id}">
+                    <div class="card-checkbox">
+                        <input type="checkbox" class="recipe-select" data-id="${recipe.id}" ${isChecked ? 'checked' : ''}>
+                    </div>
+                    <div class="card-content">
+                        <div class="recipe-title">${escapeHtml(recipe.title)}</div>
+                        <div><span class="category-badge">${escapeHtml(recipe.meal_category)}</span><span class="pathology-badge">${escapeHtml(recipe.pathology)}</span></div>
+                        <div class="macros-info"><span class="calories-info">${recipe.calories} kcal</span><span>${recipe.protein}g prot</span><span>${recipe.carbs}g carb</span><span>${recipe.fats}g gras</span></div>
+                        <div class="rating-area"><div class="stars-display">${starDisplay}</div><div class="rating-number">${avg.toFixed(1)}/5</div><div class="rating-count">(${recipe.rating_count||0})</div></div>
+                        <div class="ingredients-preview">${escapeHtml(previewIng)}</div>
+                        <div class="creator-footer"><i class="fas fa-user-md"></i> ${escapeHtml(recipe.creator)}</div>
+                    </div>
+                    <div class="card-actions">
+                        <button class="btn-sm view-recipe" data-id="${recipe.id}">Ver</button>
+                        <button class="btn-sm edit-recipe" data-id="${recipe.id}">Editar</button>
+                        <div class="rating-action">${[1,2,3,4,5].map(s=>`<i class="fa-regular fa-star rating-star" data-recipe="${recipe.id}" data-value="${s}"></i>`).join('')}<span>calificar</span></div>
+                    </div>
+                </div>
+            `;
+        });
+        container.innerHTML = html;
+        attachDynamicEvents();
+        document.querySelectorAll('.recipe-select').forEach(cb => {
+            cb.addEventListener('change', (e) => {
+                const id = cb.getAttribute('data-id');
+                toggleSelect(id, cb.checked);
+            });
+        });
+    }
+
+    function attachDynamicEvents() {
+        document.querySelectorAll('.rating-star').forEach(star=>star.addEventListener('click',e=>{ let id=star.dataset.recipe, val=parseInt(star.dataset.value); if(id&&val) rateRecipe(id,val); }));
+        document.querySelectorAll('.view-recipe').forEach(btn=>btn.addEventListener('click',e=>showRecipeDetails(btn.dataset.id)));
+        document.querySelectorAll('.edit-recipe').forEach(btn=>btn.addEventListener('click',e=>loadRecipeToForm(btn.dataset.id)));
+    }
+
+    function showRecipeDetails(recipeId) {
+        const r = recipes.find(r=>r.id===recipeId); if(!r) return;
+        const avg = getAverageRating(r);
+        const modalBody = document.getElementById('modal-body');
+        modalBody.innerHTML = `<h3>${escapeHtml(r.title)}</h3><div><strong>Categoría:</strong> ${r.meal_category}</div><div><strong>Patología:</strong> ${r.pathology}</div><div><strong>Calorías:</strong> ${r.calories} kcal</div><div><strong>Macros:</strong> P ${r.protein}g | C ${r.carbs}g | G ${r.fats}g</div><div><strong>⭐ ${avg.toFixed(1)}/5 (${r.rating_count||0})</strong></div><div><strong>Ingredientes:</strong><br>${escapeHtml(r.ingredients).replace(/\n/g,'<br>')}</div><div><strong>Preparación:</strong><br>${escapeHtml(r.instructions).replace(/\n/g,'<br>')}</div><hr><div>Creador: ${escapeHtml(r.creator)}</div><div style="margin-top:1rem"><button id="rateFromModalBtn">⭐ Calificar</button></div>`;
+        document.getElementById('detail-modal').style.display='flex';
+        document.getElementById('rateFromModalBtn')?.addEventListener('click',()=>{ let val=parseInt(prompt("Puntuación 1-5","5")); if(val>=1&&val<=5) rateRecipe(recipeId,val).then(()=>{ document.getElementById('detail-modal').style.display='none'; showRecipeDetails(recipeId); }); });
+    }
+
+    function loadRecipeToForm(recipeId) {
+        const r = recipes.find(r=>r.id===recipeId); if(!r) return;
+        currentEditId = r.id;
+        document.getElementById('title').value = r.title; document.getElementById('ingredients').value = r.ingredients;
+        document.getElementById('instructions').value = r.instructions; document.getElementById('creator').value = r.creator;
+        document.getElementById('mealCategory').value = r.meal_category; document.getElementById('calories').value = r.calories;
+        document.getElementById('protein').value = r.protein; document.getElementById('carbs').value = r.carbs;
+        document.getElementById('fats').value = r.fats; document.getElementById('pathology').value = r.pathology;
+        document.getElementById('form-title').innerText = "Editar receta"; document.getElementById('save-btn').innerHTML = '<i class="fas fa-pen"></i> Actualizar';
+        document.querySelector('.form-panel').scrollIntoView({ behavior: 'smooth' });
+    }
+
+    function clearForm() {
+        document.getElementById('recipe-form').reset(); document.getElementById('mealCategory').value = "Desayuno";
+        document.getElementById('calories').value = 0; document.getElementById('protein').value = 0;
+        document.getElementById('carbs').value = 0; document.getElementById('fats').value = 0;
+        document.getElementById('pathology').value = "General"; currentEditId = null;
+        document.getElementById('form-title').innerText = "Crear receta"; document.getElementById('save-btn').innerHTML = '<i class="fas fa-save"></i> Guardar receta';
+    }
+
+    async function handleFormSubmit(e) {
+        e.preventDefault();
+        const title = document.getElementById('title').value.trim(), ingredients = document.getElementById('ingredients').value.trim();
+        const instructions = document.getElementById('instructions').value.trim(), creator = document.getElementById('creator').value.trim();
+        const mealCategory = document.getElementById('mealCategory').value, calories = parseFloat(document.getElementById('calories').value)||0;
+        const protein = parseFloat(document.getElementById('protein').value)||0, carbs = parseFloat(document.getElementById('carbs').value)||0;
+        const fats = parseFloat(document.getElementById('fats').value)||0, pathology = document.getElementById('pathology').value;
+        if(!title || !ingredients || !instructions || !creator) { alert("Complete todos los campos obligatorios."); return; }
+        const recipeData = { title, ingredients, instructions, creator, mealCategory, calories, protein, carbs, fats, pathology };
+        if(currentEditId) { if(await updateRecipe(currentEditId, recipeData)) clearForm(); }
+        else { if(await addRecipe(recipeData)) clearForm(); }
+    }
+
+    function setupEvents() {
+        document.getElementById('searchBtn').addEventListener('click',()=>applySearchAndRender());
+        document.getElementById('clearSearchBtn').addEventListener('click',()=>{ document.getElementById('searchInput').value=""; applySearchAndRender(); });
+        document.getElementById('searchInput').addEventListener('keypress',e=>{ if(e.key==='Enter') applySearchAndRender(); });
+        document.getElementById('selectAllBtn').addEventListener('click',selectAllVisible);
+        document.getElementById('clearSelectionBtn').addEventListener('click',clearSelection);
+        document.getElementById('downloadSelectedBtn').addEventListener('click',downloadSelectedAsPDF);
+        document.getElementById('printSelectedBtn').addEventListener('click',printSelected);
+        document.getElementById('recipe-form').addEventListener('submit',handleFormSubmit);
+        document.getElementById('cancel-edit-btn').addEventListener('click',clearForm);
+        document.getElementById('closeModalBtn').addEventListener('click',()=>document.getElementById('detail-modal').style.display='none');
+        window.addEventListener('click',e=>{ if(e.target===document.getElementById('detail-modal')) document.getElementById('detail-modal').style.display='none'; });
+    }
+
+    async function init() {
+        setupEvents();
+        const connected = await testConnection();
+        if(connected) loadRecipes();
+    }
+
+    function escapeHtml(str) { if(!str) return ''; return str.replace(/[&<>]/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[m])); }
+    init();
+</script>
+</body>
+</html>
